@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SecureIoT Trap — Enterprise Honeypot Platform</title>
+<meta name="description" content="Deploy a scalable, secure, and AI-powered IoT honeypot in minutes."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #030712;
+    --surface: rgba(15,20,40,0.85);
+    --border: rgba(0,255,65,0.15);
+    --neon-green: #00ff41;
+    --neon-blue: #00c3ff;
+    --text: #e2e8f0;
+    --text-dim: #64748b;
+  }
+  
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    background: var(--bg);
+    font-family: 'Inter', sans-serif;
+    color: var(--text);
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: -1;
+    background-image: linear-gradient(rgba(0,255,65,0.03) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(0,255,65,0.03) 1px, transparent 1px);
+    background-size: 40px 40px; animation: gridScroll 20s linear infinite;
+  }
+  @keyframes gridScroll { to { transform: translateY(40px); } }
+
+  .orb { position: fixed; border-radius: 50%; filter: blur(100px); opacity: 0.15; z-index: -1; animation: orbPulse 8s infinite alternate; }
+  .orb-1 { width: 600px; height: 600px; background: var(--neon-green); top: -200px; right: -200px; }
+  .orb-2 { width: 500px; height: 500px; background: var(--neon-blue); bottom: 100px; left: -150px; animation-delay: -4s; }
+  @keyframes orbPulse { from { opacity: 0.1; } to { opacity: 0.2; transform: scale(1.1); } }
+
+  /* Navbar */
+  nav {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 24px 60px; backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255,255,255,0.05);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-icon { width: 40px; height: 40px; background: rgba(0,255,65,0.1); border: 1px solid rgba(0,255,65,0.4); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .logo h1 { font-size: 18px; font-weight: 800; color: var(--neon-green); letter-spacing: -0.5px; }
+  
+  .nav-links { display: flex; gap: 32px; }
+  .nav-links a { color: var(--text); text-decoration: none; font-size: 14px; font-weight: 500; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--neon-green); }
+
+  .auth-btns { display: flex; gap: 16px; align-items: center; }
+  .btn-ghost { color: var(--text); text-decoration: none; font-size: 14px; font-weight: 600; padding: 10px 20px; transition: color 0.2s; }
+  .btn-ghost:hover { color: var(--neon-green); }
+  .btn-primary { 
+    background: linear-gradient(135deg, rgba(0,255,65,0.2), rgba(0,195,255,0.1));
+    border: 1px solid rgba(0,255,65,0.5); border-radius: 8px; color: var(--neon-green);
+    padding: 10px 24px; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600;
+    text-decoration: none; transition: all 0.25s;
+  }
+  .btn-primary:hover { background: linear-gradient(135deg, rgba(0,255,65,0.3), rgba(0,195,255,0.2)); box-shadow: 0 0 20px rgba(0,255,65,0.3); transform: translateY(-1px); }
+
+  /* Hero Section */
+  .hero { text-align: center; padding: 120px 20px 80px; max-width: 900px; margin: 0 auto; }
+  .badge { display: inline-block; padding: 6px 14px; background: rgba(0,255,65,0.1); border: 1px solid rgba(0,255,65,0.3); border-radius: 20px; color: var(--neon-green); font-size: 12px; font-family: 'JetBrains Mono', monospace; font-weight: 600; margin-bottom: 24px; }
+  .hero h2 { font-size: 64px; font-weight: 800; line-height: 1.1; margin-bottom: 24px; letter-spacing: -2px; }
+  .hero h2 span { color: var(--neon-green); }
+  .hero p { font-size: 20px; color: var(--text-dim); max-width: 600px; margin: 0 auto 40px; }
+  .hero-btns { display: flex; gap: 20px; justify-content: center; }
+  .btn-large { padding: 16px 36px; font-size: 16px; border-radius: 12px; }
+
+  /* Features */
+  .features { padding: 80px 60px; max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+  .feature-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 32px; backdrop-filter: blur(10px); transition: transform 0.3s, border-color 0.3s; }
+  .feature-card:hover { transform: translateY(-5px); border-color: rgba(0,255,65,0.4); box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+  .feature-icon { font-size: 32px; margin-bottom: 20px; }
+  .feature-card h3 { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+  .feature-card p { font-size: 14px; color: var(--text-dim); }
+
+  /* Pricing */
+  .pricing-section { padding: 80px 20px 120px; text-align: center; }
+  .pricing-section h2 { font-size: 40px; font-weight: 800; margin-bottom: 16px; }
+  .pricing-section > p { color: var(--text-dim); margin-bottom: 60px; }
+  
+  .pricing-grid { display: flex; justify-content: center; gap: 32px; max-width: 1100px; margin: 0 auto; align-items: center; }
+  .price-card { background: var(--surface); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 40px 32px; text-align: left; flex: 1; backdrop-filter: blur(10px); transition: transform 0.3s; }
+  .price-card.popular { border-color: var(--neon-green); transform: scale(1.05); box-shadow: 0 0 40px rgba(0,255,65,0.1); }
+  .price-card:hover { transform: translateY(-5px); }
+  .price-card.popular:hover { transform: scale(1.05) translateY(-5px); }
+  
+  .price-title { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+  .price-amount { font-size: 48px; font-weight: 800; color: var(--text); margin-bottom: 8px; font-family: 'JetBrains Mono', monospace; }
+  .price-amount span { font-size: 16px; color: var(--text-dim); font-weight: 400; }
+  .price-desc { font-size: 13px; color: var(--text-dim); margin-bottom: 32px; height: 40px; }
+  
+  .feature-list { list-style: none; margin-bottom: 40px; }
+  .feature-list li { font-size: 14px; color: var(--text); margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+  .feature-list li::before { content: '✓'; color: var(--neon-green); font-weight: bold; font-family: monospace; }
+  .feature-list li.pro-feature { font-weight: 600; }
+  
+  .price-card .btn-primary { width: 100%; display: block; text-align: center; }
+  
+  /* Footer */
+  footer { text-align: center; padding: 40px; border-top: 1px solid rgba(255,255,255,0.05); color: var(--text-dim); font-size: 13px; }
+
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<nav>
+  <div class="logo">
+    <div class="logo-icon">🛡️</div>
+    <h1>SecureIoT Trap</h1>
+  </div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#pricing">Pricing</a>
+    <a href="https://github.com" target="_blank">Documentation</a>
+  </div>
+  <div class="auth-btns">
+    <a href="/login.html" class="btn-ghost">Log In</a>
+    <a href="/register.html" class="btn-primary">Start Free Trial</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="badge">v2.0 PRODUCTION-READY</div>
+  <h2>Next-Gen <span>Honeypot</span> for Enterprise Security.</h2>
+  <p>Deploy multi-protocol IoT honeypots in seconds. Detect, analyze, and neutralize threats in real-time with our AI-powered SOC dashboard.</p>
+  <div class="hero-btns">
+    <a href="/register.html" class="btn-primary btn-large">Deploy Now →</a>
+    <a href="#features" class="btn-ghost" style="padding: 16px; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;">View Features</a>
+  </div>
+</section>
+
+<section id="features" class="features">
+  <div class="feature-card">
+    <div class="feature-icon">🌐</div>
+    <h3>Multi-Protocol Traps</h3>
+    <p>Simulate SSH, Telnet, MQTT, and HTTP Admin panels. Catch brute-force attempts and protocol abuse instantly.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">⚡</div>
+    <h3>Real-time WebSockets</h3>
+    <p>Live attack feed streamed directly to your browser. Zero polling, sub-millisecond latency for live threat monitoring.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">🤖</div>
+    <h3>AI Threat Analysis</h3>
+    <p>Every attack is automatically analyzed by AI to extract CVEs, severity, and actionable mitigation strategies.</p>
+  </div>
+</section>
+
+<section id="pricing" class="pricing-section">
+  <h2>Transparent Pricing</h2>
+  <p>Scale your security infrastructure as you grow.</p>
+  
+  <div class="pricing-grid">
+    <!-- Starter -->
+    <div class="price-card">
+      <div class="price-title">Starter</div>
+      <div class="price-amount">$49<span>/mo</span></div>
+      <div class="price-desc">Perfect for small teams and single networks.</div>
+      <ul class="feature-list">
+        <li>1 Network / Tenant</li>
+        <li>Up to 100 IoT Devices</li>
+        <li>Groq AI Integration (BYOK)</li>
+        <li>Real-time WebSocket Feed</li>
+        <li>7-day Data Retention</li>
+      </ul>
+      <a href="/register.html" class="btn-primary" style="background:transparent;border-color:rgba(255,255,255,0.2);color:var(--text);">Get Started</a>
+    </div>
+
+    <!-- Pro -->
+    <div class="price-card popular">
+      <div style="position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--neon-green);color:#000;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;text-transform:uppercase;">Most Popular</div>
+      <div class="price-title" style="color:var(--neon-green);">Pro</div>
+      <div class="price-amount">$199<span>/mo</span></div>
+      <div class="price-desc">Advanced analytics for security operations centers.</div>
+      <ul class="feature-list">
+        <li class="pro-feature">Up to 10 Networks</li>
+        <li class="pro-feature">Unlimited Devices</li>
+        <li>OpenAI + Groq AI Support</li>
+        <li>PDF Incident Reports</li>
+        <li>90-day Data Retention</li>
+      </ul>
+      <a href="/register.html" class="btn-primary">Start 14-Day Trial</a>
+    </div>
+
+    <!-- Enterprise -->
+    <div class="price-card">
+      <div class="price-title">Enterprise</div>
+      <div class="price-amount">$999<span>/mo</span></div>
+      <div class="price-desc">Air-gapped security for military and finance.</div>
+      <ul class="feature-list">
+        <li class="pro-feature" style="color:#00c3ff;">On-Premise Deployment</li>
+        <li class="pro-feature" style="color:#00c3ff;">Local Ollama AI (Zero-Internet)</li>
+        <li>Unlimited Networks &amp; Data</li>
+        <li>Custom RBAC Roles</li>
+        <li>24/7 Priority Support</li>
+      </ul>
+      <a href="mailto:sales@secureiot.com" class="btn-primary" style="background:transparent;border-color:rgba(255,255,255,0.2);color:var(--text);">Contact Sales</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>&copy; 2026 SecureIoT Trap. Built for Computer Engineering Graduation Projects &amp; Enterprise Security.</p>
+</footer>
+
+</body>
+</html>

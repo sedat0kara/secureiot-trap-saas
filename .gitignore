@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+nginx/certs/*.pem
+nginx/certs/*.key
+err.txt
+out.txt
+.DS_Store
+Thumbs.db

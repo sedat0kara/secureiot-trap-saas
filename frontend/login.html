@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Login — SecureIoT Trap</title>
+<meta name="description" content="Sign in to your SecureIoT Trap honeypot dashboard."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:          #030712;
+    --surface:     rgba(15,20,40,0.8);
+    --border:      rgba(0,255,65,0.15);
+    --neon-green:  #00ff41;
+    --neon-blue:   #00c3ff;
+    --neon-red:    #ff2b4e;
+    --text:        #e2e8f0;
+    --text-dim:    #64748b;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,255,65,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,65,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridScroll 20s linear infinite;
+  }
+  @keyframes gridScroll { to { transform: translateY(40px); } }
+
+  /* Glow orbs */
+  .orb {
+    position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.12; z-index: 0;
+    animation: orbPulse 8s ease-in-out infinite alternate;
+  }
+  .orb-1 { width: 400px; height: 400px; background: var(--neon-green); top: -100px; left: -100px; }
+  .orb-2 { width: 300px; height: 300px; background: var(--neon-blue);  bottom: -80px; right: -80px; animation-delay: -4s; }
+  @keyframes orbPulse { from { opacity: 0.08; transform: scale(1); } to { opacity: 0.18; transform: scale(1.1); } }
+
+  .card {
+    position: relative; z-index: 10;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 48px 44px;
+    width: 100%; max-width: 440px;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 0 60px rgba(0,255,65,0.06), 0 30px 80px rgba(0,0,0,0.5);
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 36px;
+  }
+  .logo-icon {
+    width: 44px; height: 44px; background: rgba(0,255,65,0.08);
+    border: 1px solid rgba(0,255,65,0.3); border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+  }
+  .logo h1 { font-size: 18px; font-weight: 700; color: var(--neon-green); }
+  .logo span { font-size: 10px; font-family: 'JetBrains Mono', monospace; color: var(--text-dim); display: block; }
+
+  h2 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+  .subtitle { color: var(--text-dim); font-size: 14px; margin-bottom: 32px; }
+
+  .field { margin-bottom: 18px; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--text-dim);
+          letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+  input {
+    width: 100%; padding: 13px 16px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; color: var(--text);
+    font-family: 'Inter', sans-serif; font-size: 14px;
+    outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus {
+    border-color: rgba(0,255,65,0.4);
+    box-shadow: 0 0 0 3px rgba(0,255,65,0.08);
+  }
+  input::placeholder { color: var(--text-dim); }
+
+  .btn-primary {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, rgba(0,255,65,0.15), rgba(0,195,255,0.1));
+    border: 1px solid rgba(0,255,65,0.35);
+    border-radius: 12px; color: var(--neon-green);
+    font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.25s; letter-spacing: 0.05em;
+    position: relative; overflow: hidden; margin-top: 8px;
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, rgba(0,255,65,0.22), rgba(0,195,255,0.15));
+    box-shadow: 0 0 20px rgba(0,255,65,0.2);
+    transform: translateY(-1px);
+  }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-primary.loading::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+    animation: shimmer 1.5s infinite;
+  }
+  @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+  .error-box {
+    background: rgba(255,43,78,0.08); border: 1px solid rgba(255,43,78,0.3);
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 18px;
+    color: var(--neon-red); font-size: 13px; display: none;
+  }
+  .error-box.show { display: block; }
+
+  .divider { text-align: center; margin: 24px 0; position: relative; color: var(--text-dim); font-size: 12px; }
+  .divider::before, .divider::after {
+    content: ''; position: absolute; top: 50%; width: 35%; height: 1px;
+    background: rgba(255,255,255,0.08);
+  }
+  .divider::before { left: 0; } .divider::after { right: 0; }
+
+  .footer-link {
+    text-align: center; margin-top: 24px; font-size: 13px; color: var(--text-dim);
+  }
+  .footer-link a { color: var(--neon-green); text-decoration: none; font-weight: 600; }
+  .footer-link a:hover { text-decoration: underline; }
+
+  .back-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--text-dim); font-size: 12px; text-decoration: none;
+    margin-bottom: 24px; transition: color 0.2s;
+  }
+  .back-link:hover { color: var(--neon-green); }
+</style>
+</head>
+<body>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<div class="card">
+  <a href="/" class="back-link">← Back to home</a>
+
+  <div class="logo">
+    <div class="logo-icon">🛡️</div>
+    <div>
+      <h1>SecureIoT Trap</h1>
+      <span>HONEYPOT MONITORING SYSTEM</span>
+    </div>
+  </div>
+
+  <h2>Welcome back</h2>
+  <p class="subtitle">Sign in to your security operations dashboard</p>
+
+  <div id="errorBox" class="error-box"></div>
+
+  <form id="loginForm">
+    <div class="field">
+      <label for="email">Email Address</label>
+      <input type="email" id="email" placeholder="admin@yourcompany.com" required autocomplete="email"/>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="••••••••••••" required autocomplete="current-password"/>
+    </div>
+    <button type="submit" class="btn-primary" id="submitBtn">
+      → Sign In
+    </button>
+  </form>
+
+  <div class="divider">or</div>
+
+  <div class="footer-link">
+    New to SecureIoT Trap? <a href="/register.html">Create your account →</a>
+  </div>
+</div>
+
+<script type="module">
+  import { login, isAuthenticated, redirectToDashboard } from './auth.js';
+
+  // Already logged in?
+  if (isAuthenticated()) redirectToDashboard();
+
+  const form    = document.getElementById('loginForm');
+  const btn     = document.getElementById('submitBtn');
+  const errBox  = document.getElementById('errorBox');
+
+  function showError(msg) {
+    errBox.textContent = '⚠️ ' + msg;
+    errBox.classList.add('show');
+  }
+  function clearError() { errBox.classList.remove('show'); }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearError();
+    btn.disabled = true;
+    btn.classList.add('loading');
+    btn.textContent = 'Signing in…';
+
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+
+    try {
+      await login(email, password);
+      btn.textContent = '✓ Redirecting…';
+      redirectToDashboard();
+    } catch (err) {
+      showError(err.message);
+      btn.disabled = false;
+      btn.classList.remove('loading');
+      btn.textContent = '→ Sign In';
+    }
+  });
+</script>
+</body>
+</html>

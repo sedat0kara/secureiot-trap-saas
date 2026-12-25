@@ -1,0 +1,160 @@
+# =============================================================================
+# SecureIoT Trap SaaS — Docker Compose (Production)
+# =============================================================================
+# Usage:
+#   cp .env.example .env   (fill in secrets)
+#   docker compose up --build -d
+#   open http://localhost
+# =============================================================================
+
+version: "3.9"
+
+# ── Networks ──────────────────────────────────────────────────────────────────
+networks:
+  # Internal: api ↔ db ↔ redis ↔ nginx  (all can talk)
+  internal:
+    driver: bridge
+    internal: false   # API needs outbound for GeoIP
+
+  # DMZ: honeypot listens on public ports but CANNOT reach internal network
+  dmz:
+    driver: bridge
+    internal: true    # No outbound internet from honeypot!
+
+# ── Volumes ───────────────────────────────────────────────────────────────────
+volumes:
+  pgdata:
+  redisdata:
+  ollama_data:
+
+
+# ── Services ──────────────────────────────────────────────────────────────────
+services:
+
+  # ── 1. TimescaleDB (PostgreSQL 16 + time-series extension) ─────────────────
+  db:
+    image: timescale/timescaledb:latest-pg16
+    container_name: secureiot_db
+    restart: unless-stopped
+    networks: [internal]
+    environment:
+      POSTGRES_DB:       ${POSTGRES_DB:-secureiot}
+      POSTGRES_USER:     ${POSTGRES_USER:-secureiot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?DB password required}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-secureiot}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── 2. Redis (Queue + Cache + Session store) ────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: secureiot_redis
+    restart: unless-stopped
+    networks: [internal]
+    command: >
+      redis-server
+      --appendonly yes
+      --requirepass ${REDIS_PASSWORD:?Redis password required}
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "--no-auth-warning", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── 3. FastAPI Backend (API + WebSocket + Auth + Worker) ────────────────────
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: secureiot_api
+    restart: unless-stopped
+    networks: [internal, dmz]
+    environment:
+      DATABASE_URL:  postgresql+asyncpg://${POSTGRES_USER:-secureiot}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-secureiot}
+      REDIS_URL:     redis://:${REDIS_PASSWORD}@redis:6379/0
+      JWT_SECRET:    ${JWT_SECRET:?JWT secret required}
+      JWT_ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 60
+      REFRESH_TOKEN_EXPIRE_DAYS:   30
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost,https://yourdomain.com}
+      ENVIRONMENT:   ${ENVIRONMENT:-production}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # ── 4. Honeypot Listeners (ISOLATED — no outbound, read-only FS) ────────────
+  honeypot:
+    build:
+      context: ./honeypot
+      dockerfile: Dockerfile
+    container_name: secureiot_honeypot
+    restart: unless-stopped
+    networks: [dmz]          # ONLY dmz — cannot reach db/redis directly
+    read_only: true           # Cannot write to filesystem
+    tmpfs:
+      - /tmp:size=10m         # Temp only (logs buffer)
+    cap_drop:
+      - ALL                   # Drop ALL Linux capabilities
+    cap_add:
+      - NET_BIND_SERVICE      # Only: bind ports < 1024 (if needed)
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      API_INTERNAL_URL: http://api:8000   # Posts events to API
+      HONEYPOT_SECRET:  ${HONEYPOT_SECRET:?Honeypot secret required}
+      TENANT_ID:        ${TENANT_ID:-default_tenant}
+      LISTEN_PORTS:     "2222,2323,1883,8080"
+    ports:
+      - "2222:2222"   # Fake SSH
+      - "2323:2323"   # Fake Telnet
+      - "1883:1883"   # Fake MQTT
+      - "8080:8080"   # Fake HTTP Admin
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # ── 5. Ollama (Local LLM for Enterprise mode) ──────────────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    container_name: secureiot_ollama
+    restart: unless-stopped
+    networks: [internal]
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── 6. Nginx (Reverse Proxy + TLS + Static Files) ──────────────────────────
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: secureiot_nginx
+    restart: unless-stopped
+    networks: [internal]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro   # Place your TLS certs here
+      - ./frontend:/var/www/frontend:ro     # Serve static frontend files
+    depends_on:
+      - api

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SecureIoT Trap — IoT Honeypot Dashboard</title>
+<meta name="description" content="Real-time IoT honeypot monitoring and AI-powered threat analysis dashboard."/>
+<link rel="stylesheet" href="styles.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="scan-line"></div>
+
+<!-- TOP BAR -->
+<header id="topbar">
+  <div class="logo">
+    <div class="icon">🛡️</div>
+    <div>
+      <h1>SecureIoT Trap</h1>
+      <span>HONEYPOT MONITORING SYSTEM</span>
+    </div>
+  </div>
+
+  <div class="topbar-center">
+    <div class="status-badge">
+      <div class="status-dot"></div>
+      <span id="sysStatus">SYSTEM ONLINE</span>
+    </div>
+    <div class="status-badge" style="border-color:rgba(255,43,78,0.3);color:var(--neon-red);background:rgba(255,43,78,0.06);">
+      ⚠️ <span id="threatLevel">THREAT: LOW</span>
+    </div>
+    <span id="wsModeBadge" style="font-size:11px;padding:5px 12px;border-radius:20px;border:1px solid;font-family:'JetBrains Mono',monospace;font-weight:600;transition:all 0.4s;">🔄 CONNECTING…</span>
+  </div>
+
+  <div class="topbar-right">
+    <div class="api-key-wrapper" id="tenantInfoWrapper" style="display:flex;align-items:center;gap:12px;">
+      <span id="tenantName" style="font-size:12px;font-weight:700;color:var(--neon-blue);text-transform:uppercase;"></span>
+    </div>
+    <button class="btn btn-primary" id="btnToggleSim">⏸ Pause</button>
+    <button class="btn btn-danger" id="btnDemoAttack" title="Simulate a real attack on local honeypot ports">⚡ Demo Attack</button>
+    <button class="btn btn-ghost" id="btnClearFeed">🗑 Clear</button>
+    <button class="btn btn-ghost" id="btnBilling" style="color:var(--neon-orange);border-color:rgba(255,165,0,0.3);">💳 Billing & Plan</button>
+    <button class="btn btn-ghost" id="btnLogout" style="color:var(--neon-red);border-color:rgba(255,43,78,0.3);">Logout</button>
+  </div>
+</header>
+
+<!-- MAIN GRID -->
+<main id="main">
+
+  <!-- STATS ROW -->
+  <div id="stats-row">
+    <div class="stat-card">
+      <div class="stat-icon green">📡</div>
+      <div class="stat-info">
+        <label>Total Devices</label>
+        <div class="value green" id="statDevices">7</div>
+        <div class="sub">monitored</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon red">🚨</div>
+      <div class="stat-info">
+        <label>Total Attacks</label>
+        <div class="value red" id="statAttacks">0</div>
+        <div class="sub">detected</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon orange">🔥</div>
+      <div class="stat-info">
+        <label>Critical Events</label>
+        <div class="value orange" id="statCritical">0</div>
+        <div class="sub">this session</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon blue">🍯</div>
+      <div class="stat-info">
+        <label>Trapped</label>
+        <div class="value blue" id="statTrapped">0</div>
+        <div class="sub">attackers caught</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon purple">🤖</div>
+      <div class="stat-info">
+        <label>AI Analyses</label>
+        <div class="value purple" id="statAI">0</div>
+        <div class="sub">completed</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEFT: IOT TOPOLOGY -->
+  <div class="panel" id="topology-panel">
+    <div class="panel-header">
+      <div class="panel-title">🗺️ IoT Network Topology</div>
+      <button class="btn btn-ghost" style="font-size:10px;padding:4px 10px;" id="btnHoneyMode">🍯 Honey Mode</button>
+    </div>
+    <div class="panel-body">
+      <div id="topology-canvas-wrap">
+        <svg id="topology-svg" viewBox="0 0 300 220"></svg>
+      </div>
+      <div class="device-list" id="deviceList"></div>
+    </div>
+  </div>
+
+  <!-- CENTER: ATTACK FEED -->
+  <div class="panel" id="feed-panel">
+    <div class="panel-header">
+      <div class="panel-title">🚨 Live Attack Feed</div>
+      <div class="feed-controls">
+        <select id="filterSev" style="background:transparent;border:1px solid var(--border);color:var(--text-secondary);font-size:11px;padding:4px 8px;border-radius:6px;font-family:'JetBrains Mono',monospace;">
+          <option value="all">All Severity</option>
+          <option value="critical">Critical</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div id="attack-feed">
+        <div class="feed-empty">
+          <span style="font-size:32px;">📡</span>
+          <span>Monitoring network traffic...</span>
+          <span style="font-size:10px;opacity:0.5;">Attacks will appear here</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div id="right-col">
+
+    <!-- AI ANALYST -->
+    <div class="panel" id="ai-panel">
+      <div class="panel-header">
+        <div class="panel-title">🤖 AI Threat Analyst</div>
+        <button class="btn btn-primary" id="btnAnalyze" style="font-size:11px;padding:5px 12px;" disabled>Analyze</button>
+      </div>
+      <div class="panel-body">
+        <div id="aiResult">
+          <div class="ai-placeholder">
+            <div class="robot">🤖</div>
+            <div>Select an attack event from the feed</div>
+            <div style="font-size:10px;opacity:0.5;">AI will analyze it using Groq API</div>
+          </div>
+        </div>
+        <div id="aiActions" class="ai-actions" style="display:none;">
+          <button class="btn btn-ghost" id="btnExport" style="font-size:11px;flex:1;">📋 Export JSON</button>
+          <button class="btn btn-ghost" id="btnReport" style="font-size:11px;flex:1;">📄 Incident Report</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="panel" id="chart-panel">
+      <div class="panel-header">
+        <div class="panel-title">📊 Threat Analytics</div>
+        <div class="chart-tabs">
+          <button class="chart-tab active" id="tabPie" onclick="switchChart('pie')">Types</button>
+          <button class="chart-tab" id="tabLine" onclick="switchChart('line')">Timeline</button>
+        </div>
+      </div>
+      <div class="panel-body" style="padding:12px;">
+        <canvas id="chartCanvas" height="180"></canvas>
+      </div>
+    </div>
+
+    <!-- THREAT INTEL -->
+    <div class="panel" id="intel-panel" style="margin-top:20px;">
+      <div class="panel-header">
+        <div class="panel-title">🌐 Global Threat Intel</div>
+        <button class="btn btn-ghost" style="font-size:10px;padding:4px 10px;" onclick="window.open('/api/threat-intel/blocklist.txt')">Auto-Import TXT</button>
+      </div>
+      <div class="panel-body" style="padding:0;max-height:200px;overflow-y:auto;">
+        <table style="width:100%;font-size:11px;color:var(--text-secondary);border-collapse:collapse;text-align:left;">
+          <thead style="background:rgba(255,255,255,0.05);position:sticky;top:0;">
+            <tr>
+              <th style="padding:8px 12px;border-bottom:1px solid var(--border);">IP Address</th>
+              <th style="padding:8px 12px;border-bottom:1px solid var(--border);">Country</th>
+              <th style="padding:8px 12px;border-bottom:1px solid var(--border);">Hits</th>
+            </tr>
+          </thead>
+          <tbody id="intelTableBody">
+            <tr><td colspan="3" style="padding:12px;text-align:center;">Loading Intel Feed...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- INCIDENT MODAL -->
+<div id="incident-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">📋 INCIDENT REPORT</div>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div id="modalContent"></div>
+    <div style="margin-top:20px;display:flex;gap:10px;">
+      <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">Close</button>
+      <button class="btn btn-primary" style="flex:1;" id="btnPrint" onclick="downloadReport()">📄 Download CISO PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- UPGRADE MODAL -->
+<div id="upgrade-modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:var(--bg-panel);border:1px solid var(--neon-orange);border-radius:12px;padding:30px;max-width:400px;text-align:center;">
+    <div style="font-size:40px;margin-bottom:15px;">🚀</div>
+    <h3 style="color:var(--text-primary);margin:0 0 10px 0;">Upgrade Required</h3>
+    <p style="color:var(--text-secondary);font-size:14px;line-height:1.5;margin-bottom:20px;" id="upgradeMessage">
+      This feature is available in the Pro plan. Join the SOC tier for advanced reporting and Global Threat Intel.
+    </p>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-ghost" style="flex:1;" onclick="document.getElementById('upgrade-modal').style.display='none'">Maybe Later</button>
+      <button class="btn btn-primary" style="flex:1;background:var(--neon-orange);color:#000;" id="btnCheckoutPro">Upgrade to PRO</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
