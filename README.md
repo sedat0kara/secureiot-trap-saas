@@ -2,7 +2,7 @@
 
 Multi-tenant **IoT Honeypot & AI Threat Analysis SaaS** platform built with **FastAPI**, **TimescaleDB (PostgreSQL 16)**, **Redis**, **Nginx TLS reverse proxy**, an isolated **DMZ honeypot agent**, and a **multi-provider AI router** (Groq, OpenAI, and local Ollama).
 
-Built by **Sedat Karatas**.
+Built by **Sedat Kara**.
 
 > **Responsible Use:** Deploy the honeypot agent only on authorized networks and isolated infrastructure you own or have explicit permission to monitor.
 
